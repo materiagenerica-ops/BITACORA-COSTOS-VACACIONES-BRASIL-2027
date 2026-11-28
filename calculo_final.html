@@ -29,7 +29,7 @@
         <div class="glass-panel p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <h3 class="text-xl font-bold text-amber-400 mb-1"><i class="fa-solid fa-calculator mr-2"></i> Cálculo Final y Consolidado</h3>
-                <p class="text-slate-300 text-xs">Cálculo exacto y estricto (revisar consola F12 para ver el detalle de la suma).</p>
+                <p class="text-slate-300 text-xs">Detalle visible de cada registro sumado en Pesos ($) y Reales (R$).</p>
             </div>
             <div class="p-3 rounded-2xl bg-slate-900 border border-amber-400/30">
                 <label class="block text-[10px] font-bold uppercase text-amber-300 mb-1">Cotización: 1 R$ en Pesos ($)</label>
@@ -68,6 +68,14 @@
                     <span class="text-xs text-emerald-300 font-bold block mb-1">Costo Total Bitácora ($):</span>
                     <div id="display-total-consolidado" class="text-2xl font-black text-brasil-green">$ 0,00</div>
                 </div>
+            </div>
+        </div>
+
+        <!-- AUDITORÍA EN PANTALLA DE LO QUE SUMA EN PESOS -->
+        <div class="glass-panel p-5 rounded-3xl border-blue-400/30 space-y-2">
+            <h4 class="text-sm font-bold text-blue-300"><i class="fa-solid fa-list-check mr-1"></i> Auditoría de Suma en Pesos ($)</h4>
+            <div id="auditoria-pesos" class="text-xs font-mono text-slate-300 space-y-1 max-h-40 overflow-y-auto bg-slate-950/70 p-3 rounded-xl">
+                Esperando datos...
             </div>
         </div>
 
@@ -140,11 +148,11 @@
         const cotizacionInput = document.getElementById("cotizacion_real");
         const btnCalcularPesos = document.getElementById("btn-calcular-pesos");
         const btnCalcularReales = document.getElementById("btn-calcular-reales");
+        const auditoriaPesosEl = document.getElementById("auditoria-pesos");
 
-        // Convierte valores numéricos o cadenas con comas/puntos a número estándar JS
         function limpiarNumero(valor) {
             if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
-            if (!valor) return 0;
+            if (valor === null || valor === undefined || valor === '') return 0;
             let str = String(valor).trim().replace(/[^\d.,-]/g, '');
             if (!str) return 0;
 
@@ -159,18 +167,26 @@
                 }
             } else if (tieneComa && !tienePunto) {
                 const partes = str.split(',');
-                str = (partes[1] && partes[1].length === 3 && partes.length === 2)
+                str = (partes.length === 2 && partes[1].length === 3 && /^\d+$/.test(partes[0]) && Number(partes[0]) >= 1)
                     ? str.replace(',', '')
                     : str.replace(',', '.');
             } else if (tienePunto && !tieneComa) {
                 const partes = str.split('.');
-                if (partes.length > 2 || (partes[1] && partes[1].length === 3 && partes.length === 2)) {
+                if (partes.length > 2) {
                     str = str.replace(/\./g, '');
                 }
             }
 
             const num = parseFloat(str);
             return Number.isFinite(num) ? num : 0;
+        }
+
+        function obtenerMontoHotel(i) {
+            return limpiarNumero(i.costo ?? i.costoPesos ?? i.costo_total ?? i.total ?? i.monto ?? 0);
+        }
+
+        function obtenerMontoCombustible(i) {
+            return limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto ?? 0);
         }
 
         function formatoARS(valor) {
@@ -186,7 +202,7 @@
             tbHot.innerHTML = "";
             if (cache.hoteles.length) {
                 cache.hoteles.forEach(i => {
-                    const m = limpiarNumero(i.costo ?? i.costoPesos);
+                    const m = obtenerMontoHotel(i);
                     const mon = (i.moneda || 'ARS').toString().trim().toUpperCase();
                     tbHot.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.nombre || 'Hotel'}</td><td class="p-2 font-bold">${mon}</td><td class="p-2 text-right text-brasil-green">${mon === 'BRL' ? formatoBRL(m) : formatoARS(m)}</td></tr>`;
                 });
@@ -196,7 +212,7 @@
             tbAli.innerHTML = "";
             if (cache.alimentos.length) {
                 cache.alimentos.forEach(i => {
-                    const m = limpiarNumero(i.reales);
+                    const m = limpiarNumero(i.reales ?? i.total ?? i.monto);
                     tbAli.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.mes || 'Mes'}</td><td class="p-2">${i.dias || 1} días</td><td class="p-2 text-right text-orange-400">${formatoBRL(m)}</td></tr>`;
                 });
             } else { tbAli.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
@@ -205,7 +221,7 @@
             tbComb.innerHTML = "";
             if (cache.combustible.length) {
                 cache.combustible.forEach(i => {
-                    const m = limpiarNumero(i.costoFinal ?? i.costo);
+                    const m = obtenerMontoCombustible(i);
                     const terr = (i.territorio || 'ARG').toString().trim().toUpperCase();
                     tbComb.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.origen || '?'} → ${i.destino || '?'}</td><td class="p-2 font-bold">${terr}</td><td class="p-2 text-right">${terr === 'BRA' ? formatoBRL(m) : formatoARS(m)}</td></tr>`;
                 });
@@ -215,8 +231,8 @@
             tbPlaya.innerHTML = "";
             if (cache.playa.length) {
                 cache.playa.forEach(i => {
-                    const m = limpiarNumero(i.costoTotal);
-                    const dia = limpiarNumero(i.costoDia);
+                    const m = limpiarNumero(i.costoTotal ?? i.total ?? i.monto);
+                    const dia = limpiarNumero(i.costoDia ?? i.costo_dia);
                     tbPlaya.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.cantidad_dias || 1} días</td><td class="p-2">${formatoBRL(dia)}</td><td class="p-2 text-right text-cyan-400">${formatoBRL(m)}</td></tr>`;
                 });
             } else { tbPlaya.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
@@ -224,31 +240,32 @@
 
         function calcularTotalPesosExacto() {
             let totalARS = 0;
-            console.log("--- DETALLE DE SUMA EN PESOS ($) ---");
+            const lineas = [];
 
-            cache.hoteles.forEach(i => {
+            cache.hoteles.forEach((i, idx) => {
                 const moneda = (i.moneda || '').toString().trim().toUpperCase();
-                const monto = limpiarNumero(i.costo ?? i.costoPesos);
+                const monto = obtenerMontoHotel(i);
                 if (moneda === 'ARS') {
                     totalARS += monto;
-                    console.log(`[HOTEL ARS] ${i.nombre || 'Sin nombre'}: $${monto}`);
+                    lineas.push(`<div class="text-emerald-300">+ [Hotel #${idx + 1}] ${i.nombre || 'Sin nombre'}: ${formatoARS(monto)} (crudo: ${JSON.stringify(i.costo ?? i.costoPesos)})</div>`);
                 } else {
-                    console.log(`[HOTEL IGNORADO - NO ES ARS (${moneda})] ${i.nombre || 'Sin nombre'}: ${monto}`);
+                    lineas.push(`<div class="text-slate-500">· [Hotel #${idx + 1} omitido - moneda=${moneda || 'vacía'}] ${i.nombre || 'Sin nombre'}: ${monto}</div>`);
                 }
             });
 
-            cache.combustible.forEach(i => {
+            cache.combustible.forEach((i, idx) => {
                 const territorio = (i.territorio || '').toString().trim().toUpperCase();
-                const monto = limpiarNumero(i.costoFinal ?? i.costo);
+                const monto = obtenerMontoCombustible(i);
                 if (territorio === 'ARG') {
                     totalARS += monto;
-                    console.log(`[COMBUSTIBLE ARG] ${i.origen || '?'} → ${i.destino || '?'}: $${monto}`);
+                    lineas.push(`<div class="text-emerald-300">+ [Combustible #${idx + 1}] ${i.origen || '?'} → ${i.destino || '?'}: ${formatoARS(monto)} (crudo: ${JSON.stringify(i.costoFinal ?? i.costo)})</div>`);
                 } else {
-                    console.log(`[COMBUSTIBLE IGNORADO - NO ES ARG (${territorio})] ${i.origen || '?'} → ${i.destino || '?'}: ${monto}`);
+                    lineas.push(`<div class="text-slate-500">· [Combustible #${idx + 1} omitido - territorio=${territorio || 'vacío'}] ${i.origen || '?'} → ${i.destino || '?'}: ${monto}</div>`);
                 }
             });
 
-            console.log(`TOTAL EXACTO ARS: $${totalARS}`);
+            lineas.push(`<div class="text-amber-300 font-bold pt-1 border-t border-white/10">TOTAL ARS: ${formatoARS(totalARS)}</div>`);
+            auditoriaPesosEl.innerHTML = lineas.join('');
             return totalARS;
         }
 
@@ -258,23 +275,23 @@
             cache.hoteles.forEach(i => {
                 const moneda = (i.moneda || '').toString().trim().toUpperCase();
                 if (moneda === 'BRL') {
-                    totalBRL += limpiarNumero(i.costo ?? i.costoPesos);
+                    totalBRL += obtenerMontoHotel(i);
                 }
             });
 
             cache.alimentos.forEach(i => {
-                totalBRL += limpiarNumero(i.reales);
+                totalBRL += limpiarNumero(i.reales ?? i.total ?? i.monto);
             });
 
             cache.combustible.forEach(i => {
                 const territorio = (i.territorio || '').toString().trim().toUpperCase();
                 if (territorio === 'BRA') {
-                    totalBRL += limpiarNumero(i.costoFinal ?? i.costo);
+                    totalBRL += obtenerMontoCombustible(i);
                 }
             });
 
             cache.playa.forEach(i => {
-                totalBRL += limpiarNumero(i.costoTotal);
+                totalBRL += limpiarNumero(i.costoTotal ?? i.total ?? i.monto);
             });
 
             return totalBRL;
@@ -289,8 +306,6 @@
             document.getElementById("display-total-ars").textContent = formatoARS(totalARS);
             document.getElementById("display-total-brl").textContent = formatoBRL(totalBRL);
             document.getElementById("display-total-consolidado").textContent = formatoARS(finalARS);
-
-            console.log(`[CONSOLIDADO] $${totalARS} + (${totalBRL} R$ * ${cotiz}) = $${finalARS}`);
         }
 
         btnCalcularPesos.addEventListener("click", actualizarConsolidadoFinal);
