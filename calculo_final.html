@@ -71,7 +71,6 @@
             </div>
         </div>
 
-        <!-- AUDITORÍA EN PANTALLA DE LO QUE SUMA EN PESOS -->
         <div class="glass-panel p-5 rounded-3xl border-blue-400/30 space-y-2">
             <h4 class="text-sm font-bold text-blue-300"><i class="fa-solid fa-list-check mr-1"></i> Auditoría de Suma en Pesos ($)</h4>
             <div id="auditoria-pesos" class="text-xs font-mono text-slate-300 space-y-1 max-h-40 overflow-y-auto bg-slate-950/70 p-3 rounded-xl">
@@ -181,8 +180,32 @@
             return Number.isFinite(num) ? num : 0;
         }
 
-        function obtenerMontoHotel(i) {
-            return limpiarNumero(i.costo ?? i.costoPesos ?? i.costo_total ?? i.total ?? i.monto ?? 0);
+        function normalizarMonedaHotel(monedaRaw) {
+            const m = (monedaRaw || '').toString().trim().toUpperCase();
+            if (['BRL', 'R$', 'REAL', 'REALES', 'BRA', 'BRASIL'].includes(m)) return 'BRL';
+            if (['ARS', 'ARG', '$', 'AR$', 'PESO', 'PESOS', 'PESO ARGENTINO', 'ARGENTINA'].includes(m)) return 'ARS';
+            return m || 'ARS';
+        }
+
+        // Extrae por separado el componente en ARS y el componente en BRL de un documento de hotel
+        function desglosarHotel(i) {
+            const mon = normalizarMonedaHotel(i.moneda);
+            const costoPesosCampo = limpiarNumero(i.costoPesos ?? i.costo_ars ?? i.pesos);
+            const costoRealesCampo = limpiarNumero(i.costoReales ?? i.costo_brl ?? i.reales);
+            const costoGeneral = limpiarNumero(i.costo ?? i.costo_total ?? i.total ?? i.monto);
+
+            let ars = costoPesosCampo;
+            let brl = costoRealesCampo;
+
+            if (costoGeneral > 0) {
+                if (mon === 'BRL') {
+                    brl += costoGeneral;
+                } else {
+                    ars += costoGeneral;
+                }
+            }
+
+            return { ars, brl, mon };
         }
 
         function obtenerMontoCombustible(i) {
@@ -202,9 +225,14 @@
             tbHot.innerHTML = "";
             if (cache.hoteles.length) {
                 cache.hoteles.forEach(i => {
-                    const m = obtenerMontoHotel(i);
-                    const mon = (i.moneda || 'ARS').toString().trim().toUpperCase();
-                    tbHot.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.nombre || 'Hotel'}</td><td class="p-2 font-bold">${mon}</td><td class="p-2 text-right text-brasil-green">${mon === 'BRL' ? formatoBRL(m) : formatoARS(m)}</td></tr>`;
+                    const { ars, brl, mon } = desglosarHotel(i);
+                    const partes = [];
+                    if (ars > 0) partes.push(`<span class="text-brasil-green block">${formatoARS(ars)}</span>`);
+                    if (brl > 0) partes.push(`<span class="text-amber-400 block">${formatoBRL(brl)}</span>`);
+                    if (!partes.length) partes.push(`<span class="text-slate-400 block">${formatoARS(0)}</span>`);
+
+                    const etiquetaMon = (ars > 0 && brl > 0) ? 'ARS + BRL' : (brl > 0 && ars === 0 ? 'BRL' : mon);
+                    tbHot.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.nombre || 'Hotel'}</td><td class="p-2 font-bold">${etiquetaMon}</td><td class="p-2 text-right font-bold">${partes.join('')}</td></tr>`;
                 });
             } else { tbHot.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
 
@@ -243,13 +271,12 @@
             const lineas = [];
 
             cache.hoteles.forEach((i, idx) => {
-                const moneda = (i.moneda || '').toString().trim().toUpperCase();
-                const monto = obtenerMontoHotel(i);
-                if (moneda === 'ARS') {
-                    totalARS += monto;
-                    lineas.push(`<div class="text-emerald-300">+ [Hotel #${idx + 1}] ${i.nombre || 'Sin nombre'}: ${formatoARS(monto)} (crudo: ${JSON.stringify(i.costo ?? i.costoPesos)})</div>`);
+                const { ars, brl } = desglosarHotel(i);
+                if (ars > 0) {
+                    totalARS += ars;
+                    lineas.push(`<div class="text-emerald-300">+ [Hotel #${idx + 1}] ${i.nombre || 'Sin nombre'}: ${formatoARS(ars)} (BRL en hotel: ${formatoBRL(brl)})</div>`);
                 } else {
-                    lineas.push(`<div class="text-slate-500">· [Hotel #${idx + 1} omitido - moneda=${moneda || 'vacía'}] ${i.nombre || 'Sin nombre'}: ${monto}</div>`);
+                    lineas.push(`<div class="text-slate-500">· [Hotel #${idx + 1} sin monto ARS] ${i.nombre || 'Sin nombre'} (BRL: ${formatoBRL(brl)})</div>`);
                 }
             });
 
@@ -258,9 +285,9 @@
                 const monto = obtenerMontoCombustible(i);
                 if (territorio === 'ARG') {
                     totalARS += monto;
-                    lineas.push(`<div class="text-emerald-300">+ [Combustible #${idx + 1}] ${i.origen || '?'} → ${i.destino || '?'}: ${formatoARS(monto)} (crudo: ${JSON.stringify(i.costoFinal ?? i.costo)})</div>`);
+                    lineas.push(`<div class="text-emerald-300">+ [Combustible #${idx + 1}] ${i.origen || '?'} → ${i.destino || '?'}: ${formatoARS(monto)}</div>`);
                 } else {
-                    lineas.push(`<div class="text-slate-500">· [Combustible #${idx + 1} omitido - territorio=${territorio || 'vacío'}] ${i.origen || '?'} → ${i.destino || '?'}: ${monto}</div>`);
+                    lineas.push(`<div class="text-slate-500">· [Combustible #${idx + 1} territorio=${territorio || 'vacío'}] ${i.origen || '?'} → ${i.destino || '?'}: ${monto}</div>`);
                 }
             });
 
@@ -273,10 +300,8 @@
             let totalBRL = 0;
 
             cache.hoteles.forEach(i => {
-                const moneda = (i.moneda || '').toString().trim().toUpperCase();
-                if (moneda === 'BRL') {
-                    totalBRL += obtenerMontoHotel(i);
-                }
+                const { brl } = desglosarHotel(i);
+                totalBRL += brl;
             });
 
             cache.alimentos.forEach(i => {
