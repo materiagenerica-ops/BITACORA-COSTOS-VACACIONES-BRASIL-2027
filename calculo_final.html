@@ -25,11 +25,11 @@
 </head>
 <body class="min-h-screen">
     <div class="max-w-6xl mx-auto space-y-6 pb-12">
-        
+
         <div class="glass-panel p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <h3 class="text-xl font-bold text-amber-400 mb-1"><i class="fa-solid fa-calculator mr-2"></i> Cálculo Final y Consolidado</h3>
-                <p class="text-slate-300 text-xs">Detalle visible de cada registro sumado en Pesos ($) y Reales (R$).</p>
+                <p class="text-slate-300 text-xs">Carga automática de totales en Pesos ($) y Reales (R$). Argentina en Pesos y Brasil en Reales.</p>
             </div>
             <div class="p-3 rounded-2xl bg-slate-900 border border-amber-400/30">
                 <label class="block text-[10px] font-bold uppercase text-amber-300 mb-1">Cotización: 1 R$ en Pesos ($)</label>
@@ -44,7 +44,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="glass-panel p-6 rounded-3xl border-blue-500/30 space-y-4">
                 <button type="button" id="btn-calcular-pesos" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase cursor-pointer">
-                    <i class="fa-solid fa-peso-sign mr-1"></i> Calcular Total $
+                    <i class="fa-solid fa-peso-sign mr-1"></i> Recalcular Total $
                 </button>
                 <div>
                     <span class="text-xs text-blue-300 font-bold block mb-1">Suma en Pesos:</span>
@@ -54,7 +54,7 @@
 
             <div class="glass-panel p-6 rounded-3xl border-amber-500/30 space-y-4">
                 <button type="button" id="btn-calcular-reales" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase cursor-pointer">
-                    <i class="fa-solid fa-brazilian-real-sign mr-1"></i> Calcular Total Reales
+                    <i class="fa-solid fa-brazilian-real-sign mr-1"></i> Recalcular Total Reales
                 </button>
                 <div>
                     <span class="text-xs text-amber-300 font-bold block mb-1">Suma en Reales:</span>
@@ -68,13 +68,6 @@
                     <span class="text-xs text-emerald-300 font-bold block mb-1">Costo Total Bitácora ($):</span>
                     <div id="display-total-consolidado" class="text-2xl font-black text-brasil-green">$ 0,00</div>
                 </div>
-            </div>
-        </div>
-
-        <div class="glass-panel p-5 rounded-3xl border-blue-400/30 space-y-2">
-            <h4 class="text-sm font-bold text-blue-300"><i class="fa-solid fa-list-check mr-1"></i> Auditoría de Suma en Pesos ($)</h4>
-            <div id="auditoria-pesos" class="text-xs font-mono text-slate-300 space-y-1 max-h-40 overflow-y-auto bg-slate-950/70 p-3 rounded-xl">
-                Esperando datos...
             </div>
         </div>
 
@@ -147,32 +140,31 @@
         const cotizacionInput = document.getElementById("cotizacion_real");
         const btnCalcularPesos = document.getElementById("btn-calcular-pesos");
         const btnCalcularReales = document.getElementById("btn-calcular-reales");
-        const auditoriaPesosEl = document.getElementById("auditoria-pesos");
 
         function limpiarNumero(valor) {
-            if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
-            if (valor === null || valor === undefined || valor === '') return 0;
-            let str = String(valor).trim().replace(/[^\d.,-]/g, '');
+            if (typeof valor === "number") return Number.isFinite(valor) ? valor : 0;
+            if (valor === null || valor === undefined || valor === "") return 0;
+            let str = String(valor).trim().replace(/[^\d.,-]/g, "");
             if (!str) return 0;
 
-            const tieneComa = str.includes(',');
-            const tienePunto = str.includes('.');
+            const tieneComa = str.includes(",");
+            const tienePunto = str.includes(".");
 
             if (tieneComa && tienePunto) {
-                if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
-                    str = str.replace(/\./g, '').replace(',', '.');
+                if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
+                    str = str.replace(/\./g, "").replace(",", ".");
                 } else {
-                    str = str.replace(/,/g, '');
+                    str = str.replace(/,/g, "");
                 }
             } else if (tieneComa && !tienePunto) {
-                const partes = str.split(',');
+                const partes = str.split(",");
                 str = (partes.length === 2 && partes[1].length === 3 && /^\d+$/.test(partes[0]) && Number(partes[0]) >= 1)
-                    ? str.replace(',', '')
-                    : str.replace(',', '.');
+                    ? str.replace(",", "")
+                    : str.replace(",", ".");
             } else if (tienePunto && !tieneComa) {
-                const partes = str.split('.');
+                const partes = str.split(".");
                 if (partes.length > 2) {
-                    str = str.replace(/\./g, '');
+                    str = str.replace(/\./g, "");
                 }
             }
 
@@ -180,190 +172,199 @@
             return Number.isFinite(num) ? num : 0;
         }
 
-        function normalizarMonedaHotel(monedaRaw) {
-            const m = (monedaRaw || '').toString().trim().toUpperCase();
-            if (['BRL', 'R$', 'REAL', 'REALES', 'BRA', 'BRASIL'].includes(m)) return 'BRL';
-            if (['ARS', 'ARG', '$', 'AR$', 'PESO', 'PESOS', 'PESO ARGENTINO', 'ARGENTINA'].includes(m)) return 'ARS';
-            return m || 'ARS';
-        }
-
-        // Extrae por separado el componente en ARS y el componente en BRL de un documento de hotel
-        function desglosarHotel(i) {
-            const mon = normalizarMonedaHotel(i.moneda);
-            const costoPesosCampo = limpiarNumero(i.costoPesos ?? i.costo_ars ?? i.pesos);
-            const costoRealesCampo = limpiarNumero(i.costoReales ?? i.costo_brl ?? i.reales);
-            const costoGeneral = limpiarNumero(i.costo ?? i.costo_total ?? i.total ?? i.monto);
-
-            let ars = costoPesosCampo;
-            let brl = costoRealesCampo;
-
-            if (costoGeneral > 0) {
-                if (mon === 'BRL') {
-                    brl += costoGeneral;
-                } else {
-                    ars += costoGeneral;
-                }
-            }
-
-            return { ars, brl, mon };
-        }
-
-        function obtenerMontoCombustible(i) {
-            return limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto ?? 0);
-        }
-
         function formatoARS(valor) {
-            return `$ ${Number(valor || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            return `$ ${Number(valor || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         }
 
         function formatoBRL(valor) {
-            return `R$ ${Number(valor || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            return `R$ ${Number(valor || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        const ciudadesBrasil = [
+            "torres", "capao da canoa", "capão da canoa", "florianopolis", "florianópolis",
+            "balneario camboriu", "balneário camboriú", "gramado", "canela", "porto alegre",
+            "osorio", "osório", "tramandai", "tramandaí", "bombinhas", "itapema", "brasil"
+        ];
+
+        function esHotelBrasil(h) {
+            const pais = (h.pais || "").toString().trim().toUpperCase();
+            if (pais === "BRA" || pais === "BRASIL") return true;
+            if (pais === "ARG" || pais === "ARGENTINA") return false;
+
+            const lugar = (h.lugar || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            if (ciudadesBrasil.some(b => lugar.includes(b.normalize("NFD").replace(/[\u0300-\u036f]/g, "")))) {
+                return true;
+            }
+
+            const mon = (h.moneda || "").toString().trim().toUpperCase();
+            return ["BRL", "R$", "REAL", "REALES"].includes(mon);
+        }
+
+        // Devuelve { ars, brl } aplicando la regla de país y soportando montos en pesos y/o reales
+        function desglosarHotel(h) {
+            const enBrasil = esHotelBrasil(h);
+            const pesosDirecto = limpiarNumero(h.costoPesos ?? h.costo_ars ?? h.pesos);
+            const realesDirecto = limpiarNumero(h.costoReales ?? h.costo_brl ?? h.reales);
+            const costoLegacy = limpiarNumero(h.costo ?? h.costo_total ?? h.total ?? h.monto);
+
+            let ars = pesosDirecto;
+            let brl = realesDirecto;
+
+            if (costoLegacy > 0 && pesosDirecto === 0 && realesDirecto === 0) {
+                if (enBrasil) {
+                    brl = costoLegacy;
+                } else {
+                    ars = costoLegacy;
+                }
+            } else if (costoLegacy > 0) {
+                // Si tiene campo `costo` además de alguno de los específicos, respeta el país/moneda
+                if (enBrasil && brl === 0) brl = costoLegacy;
+                if (!enBrasil && ars === 0) ars = costoLegacy;
+            }
+
+            return { ars, brl, enBrasil };
         }
 
         function renderizarTablas() {
             const tbHot = document.getElementById("tabla-hoteles");
             tbHot.innerHTML = "";
             if (cache.hoteles.length) {
-                cache.hoteles.forEach(i => {
-                    const { ars, brl, mon } = desglosarHotel(i);
-                    const partes = [];
-                    if (ars > 0) partes.push(`<span class="text-brasil-green block">${formatoARS(ars)}</span>`);
-                    if (brl > 0) partes.push(`<span class="text-amber-400 block">${formatoBRL(brl)}</span>`);
-                    if (!partes.length) partes.push(`<span class="text-slate-400 block">${formatoARS(0)}</span>`);
+                cache.hoteles.forEach((h) => {
+                    const { ars, brl, enBrasil } = desglosarHotel(h);
+                    const lines = [];
+                    if (ars > 0) lines.push(`<span class="text-blue-400 block">${formatoARS(ars)}</span>`);
+                    if (brl > 0) lines.push(`<span class="text-amber-400 block">${formatoBRL(brl)}</span>`);
+                    if (!lines.length) lines.push(`<span class="text-slate-400 block">${enBrasil ? formatoBRL(0) : formatoARS(0)}</span>`);
 
-                    const etiquetaMon = (ars > 0 && brl > 0) ? 'ARS + BRL' : (brl > 0 && ars === 0 ? 'BRL' : mon);
-                    tbHot.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.nombre || 'Hotel'}</td><td class="p-2 font-bold">${etiquetaMon}</td><td class="p-2 text-right font-bold">${partes.join('')}</td></tr>`;
+                    const etiqueta = (ars > 0 && brl > 0) ? "ARS + BRL" : (enBrasil ? "BRL (Brasil)" : "ARS (Argentina)");
+                    tbHot.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${h.nombre || "Hotel"} <span class="text-[10px] text-slate-400 block">${h.lugar || ""}</span></td><td class="p-2 font-bold">${etiqueta}</td><td class="p-2 text-right font-bold">${lines.join("")}</td></tr>`;
                 });
-            } else { tbHot.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
+            } else {
+                tbHot.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
+            }
 
             const tbAli = document.getElementById("tabla-alimentos");
             tbAli.innerHTML = "";
             if (cache.alimentos.length) {
-                cache.alimentos.forEach(i => {
+                cache.alimentos.forEach((i) => {
                     const m = limpiarNumero(i.reales ?? i.total ?? i.monto);
-                    tbAli.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.mes || 'Mes'}</td><td class="p-2">${i.dias || 1} días</td><td class="p-2 text-right text-orange-400">${formatoBRL(m)}</td></tr>`;
+                    tbAli.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.mes || "Mes"}</td><td class="p-2">${i.dias || 1} días</td><td class="p-2 text-right text-orange-400">${formatoBRL(m)}</td></tr>`;
                 });
-            } else { tbAli.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
+            } else {
+                tbAli.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
+            }
 
             const tbComb = document.getElementById("tabla-combustible");
             tbComb.innerHTML = "";
             if (cache.combustible.length) {
-                cache.combustible.forEach(i => {
-                    const m = obtenerMontoCombustible(i);
-                    const terr = (i.territorio || 'ARG').toString().trim().toUpperCase();
-                    tbComb.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.origen || '?'} → ${i.destino || '?'}</td><td class="p-2 font-bold">${terr}</td><td class="p-2 text-right">${terr === 'BRA' ? formatoBRL(m) : formatoARS(m)}</td></tr>`;
+                cache.combustible.forEach((i) => {
+                    const m = limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto);
+                    const terr = (i.territorio || "ARG").toString().trim().toUpperCase();
+                    tbComb.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.origen || "?"} → ${i.destino || "?"}</td><td class="p-2 font-bold">${terr}</td><td class="p-2 text-right">${terr === "BRA" ? formatoBRL(m) : formatoARS(m)}</td></tr>`;
                 });
-            } else { tbComb.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
+            } else {
+                tbComb.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
+            }
 
             const tbPlaya = document.getElementById("tabla-playa");
             tbPlaya.innerHTML = "";
             if (cache.playa.length) {
-                cache.playa.forEach(i => {
+                cache.playa.forEach((i) => {
                     const m = limpiarNumero(i.costoTotal ?? i.total ?? i.monto);
                     const dia = limpiarNumero(i.costoDia ?? i.costo_dia);
                     tbPlaya.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${i.cantidad_dias || 1} días</td><td class="p-2">${formatoBRL(dia)}</td><td class="p-2 text-right text-cyan-400">${formatoBRL(m)}</td></tr>`;
                 });
-            } else { tbPlaya.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`; }
+            } else {
+                tbPlaya.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
+            }
         }
 
         function calcularTotalPesosExacto() {
             let totalARS = 0;
-            const lineas = [];
 
-            cache.hoteles.forEach((i, idx) => {
-                const { ars, brl } = desglosarHotel(i);
-                if (ars > 0) {
-                    totalARS += ars;
-                    lineas.push(`<div class="text-emerald-300">+ [Hotel #${idx + 1}] ${i.nombre || 'Sin nombre'}: ${formatoARS(ars)} (BRL en hotel: ${formatoBRL(brl)})</div>`);
-                } else {
-                    lineas.push(`<div class="text-slate-500">· [Hotel #${idx + 1} sin monto ARS] ${i.nombre || 'Sin nombre'} (BRL: ${formatoBRL(brl)})</div>`);
+            cache.hoteles.forEach((h) => {
+                const { ars } = desglosarHotel(h);
+                totalARS += ars;
+            });
+
+            cache.combustible.forEach((i) => {
+                const territorio = (i.territorio || "").toString().trim().toUpperCase();
+                if (territorio === "ARG") {
+                    totalARS += limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto);
                 }
             });
 
-            cache.combustible.forEach((i, idx) => {
-                const territorio = (i.territorio || '').toString().trim().toUpperCase();
-                const monto = obtenerMontoCombustible(i);
-                if (territorio === 'ARG') {
-                    totalARS += monto;
-                    lineas.push(`<div class="text-emerald-300">+ [Combustible #${idx + 1}] ${i.origen || '?'} → ${i.destino || '?'}: ${formatoARS(monto)}</div>`);
-                } else {
-                    lineas.push(`<div class="text-slate-500">· [Combustible #${idx + 1} territorio=${territorio || 'vacío'}] ${i.origen || '?'} → ${i.destino || '?'}: ${monto}</div>`);
-                }
-            });
-
-            lineas.push(`<div class="text-amber-300 font-bold pt-1 border-t border-white/10">TOTAL ARS: ${formatoARS(totalARS)}</div>`);
-            auditoriaPesosEl.innerHTML = lineas.join('');
             return totalARS;
         }
 
         function calcularTotalRealesExacto() {
             let totalBRL = 0;
 
-            cache.hoteles.forEach(i => {
-                const { brl } = desglosarHotel(i);
+            cache.hoteles.forEach((h) => {
+                const { brl } = desglosarHotel(h);
                 totalBRL += brl;
             });
 
-            cache.alimentos.forEach(i => {
+            cache.alimentos.forEach((i) => {
                 totalBRL += limpiarNumero(i.reales ?? i.total ?? i.monto);
             });
 
-            cache.combustible.forEach(i => {
-                const territorio = (i.territorio || '').toString().trim().toUpperCase();
-                if (territorio === 'BRA') {
-                    totalBRL += obtenerMontoCombustible(i);
+            cache.combustible.forEach((i) => {
+                const territorio = (i.territorio || "").toString().trim().toUpperCase();
+                if (territorio === "BRA") {
+                    totalBRL += limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto);
                 }
             });
 
-            cache.playa.forEach(i => {
+            cache.playa.forEach((i) => {
                 totalBRL += limpiarNumero(i.costoTotal ?? i.total ?? i.monto);
             });
 
             return totalBRL;
         }
 
-        function actualizarConsolidadoFinal() {
+        function recalcularTodoAutomaticamente() {
             const totalARS = calcularTotalPesosExacto();
             const totalBRL = calcularTotalRealesExacto();
             const cotiz = limpiarNumero(cotizacionInput.value);
-
             const finalARS = totalARS + (totalBRL * cotiz);
+
             document.getElementById("display-total-ars").textContent = formatoARS(totalARS);
             document.getElementById("display-total-brl").textContent = formatoBRL(totalBRL);
             document.getElementById("display-total-consolidado").textContent = formatoARS(finalARS);
         }
 
-        btnCalcularPesos.addEventListener("click", actualizarConsolidadoFinal);
-        btnCalcularReales.addEventListener("click", actualizarConsolidadoFinal);
-        cotizacionInput.addEventListener("input", actualizarConsolidadoFinal);
-        cotizacionInput.addEventListener("change", actualizarConsolidadoFinal);
+        btnCalcularPesos.addEventListener("click", recalcularTodoAutomaticamente);
+        btnCalcularReales.addEventListener("click", recalcularTodoAutomaticamente);
+        cotizacionInput.addEventListener("input", recalcularTodoAutomaticamente);
+        cotizacionInput.addEventListener("change", recalcularTodoAutomaticamente);
 
         onSnapshot(collection(db, "hoteles_reservas"), (s) => {
             cache.hoteles = [];
-            s.forEach(d => cache.hoteles.push(d.data()));
+            s.forEach((d) => cache.hoteles.push(d.data()));
             renderizarTablas();
-            actualizarConsolidadoFinal();
+            recalcularTodoAutomaticamente();
         });
 
         onSnapshot(collection(db, "menu_comidas"), (s) => {
             cache.alimentos = [];
-            s.forEach(d => cache.alimentos.push(d.data()));
+            s.forEach((d) => cache.alimentos.push(d.data()));
             renderizarTablas();
-            actualizarConsolidadoFinal();
+            recalcularTodoAutomaticamente();
         });
 
         onSnapshot(collection(db, "combustible_recorridos"), (s) => {
             cache.combustible = [];
-            s.forEach(d => cache.combustible.push(d.data()));
+            s.forEach((d) => cache.combustible.push(d.data()));
             renderizarTablas();
-            actualizarConsolidadoFinal();
+            recalcularTodoAutomaticamente();
         });
 
         onSnapshot(collection(db, "playa_opciones"), (s) => {
             cache.playa = [];
-            s.forEach(d => cache.playa.push(d.data()));
+            s.forEach((d) => cache.playa.push(d.data()));
             renderizarTablas();
-            actualizarConsolidadoFinal();
+            recalcularTodoAutomaticamente();
         });
     </script>
 </body>
