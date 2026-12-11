@@ -54,7 +54,7 @@
                     </p>
                 </div>
 
-                <form id="login-form" class="space-y-5">
+                <form id="login-form" class="space-y-5" onsubmit="return window.entrarBitacora(event);">
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Usuario</label>
                         <div class="relative">
@@ -75,7 +75,7 @@
                         Usuario o contraseña incorrectos.
                     </div>
 
-                    <button type="submit" class="immersive-btn w-full py-4 rounded-xl bg-gradient-to-r from-brasil-green via-emerald-600 to-brasil-blue text-white font-bold tracking-wider uppercase text-xs shadow-lg shadow-brasil-green/30 active:scale-[0.98]">
+                    <button type="submit" id="btn-ingresar" onclick="window.entrarBitacora(event);" class="immersive-btn w-full py-4 rounded-xl bg-gradient-to-r from-brasil-green via-emerald-600 to-brasil-blue text-white font-bold tracking-wider uppercase text-xs shadow-lg shadow-brasil-green/30 active:scale-[0.98]">
                         <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i> Ingresar al Sistema
                     </button>
                 </form>
@@ -97,7 +97,7 @@
 
                 <div class="flex items-center space-x-4">
                     <img src="logotipo_bitacora.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-cover border border-brasil-yellow/40 shadow-md" onerror="this.src='https://images.unsplash.com/photo-1483445057712-659a76d73f18?w=150&auto=format&fit=crop&q=80'">
-                    <button id="btn-salir" type="button" class="immersive-btn px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 font-semibold text-xs uppercase transition flex items-center space-x-1.5">
+                    <button id="btn-salir" type="button" onclick="window.salirBitacora();" class="immersive-btn px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 font-semibold text-xs uppercase transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-power-off"></i>
                         <span class="hidden sm:inline">Salir</span>
                     </button>
@@ -156,47 +156,72 @@
 
     <script>
         (function () {
-            const loginView = document.getElementById("login-view");
-            const centralView = document.getElementById("central-view");
-            const loginForm = document.getElementById("login-form");
-            const loginError = document.getElementById("login-error");
-            const usernameInput = document.getElementById("username");
-            const passwordInput = document.getElementById("password");
-            const btnSalir = document.getElementById("btn-salir");
-            const iframe = document.getElementById("content-iframe");
+            let yaAbrio = false;
 
-            function mostrarDashboard() {
-                loginView.style.display = "none";
-                centralView.style.display = "flex";
-                loginError.classList.add("hidden");
+            function abrirVistaCentral() {
+                const loginView = document.getElementById("login-view");
+                const centralView = document.getElementById("central-view");
+                const loginError = document.getElementById("login-error");
+
+                if (loginView) {
+                    loginView.style.setProperty("display", "none", "important");
+                }
+                if (centralView) {
+                    centralView.style.setProperty("display", "flex", "important");
+                }
+                if (loginError) {
+                    loginError.classList.add("hidden");
+                }
+                yaAbrio = true;
             }
 
-            function mostrarLogin() {
-                centralView.style.display = "none";
-                loginView.style.display = "flex";
-                passwordInput.value = "";
-            }
-
-            loginForm.addEventListener("submit", function (e) {
-                e.preventDefault();
-                const user = usernameInput.value.trim();
-                const pass = passwordInput.value.trim();
-
-                if (!user || !pass) {
-                    loginError.classList.remove("hidden");
-                    return;
+            window.entrarBitacora = function (e) {
+                if (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
                 }
 
-                sessionStorage.setItem("bitacora_auth", "1");
-                mostrarDashboard();
-            });
+                const uEl = document.getElementById("username");
+                const pEl = document.getElementById("password");
+                const errEl = document.getElementById("login-error");
 
-            btnSalir.addEventListener("click", function () {
-                sessionStorage.removeItem("bitacora_auth");
-                mostrarLogin();
-            });
+                const u = uEl ? uEl.value.trim() : "";
+                const p = pEl ? pEl.value.trim() : "";
+
+                if (!u || !p) {
+                    if (errEl) {
+                        errEl.textContent = "Completa usuario y contraseña.";
+                        errEl.classList.remove("hidden");
+                    }
+                    return false;
+                }
+
+                try { sessionStorage.setItem("bitacora_auth", "1"); } catch (_) {}
+                abrirVistaCentral();
+                return false;
+            };
+
+            window.salirBitacora = function () {
+                const loginView = document.getElementById("login-view");
+                const centralView = document.getElementById("central-view");
+                const pEl = document.getElementById("password");
+
+                try { sessionStorage.removeItem("bitacora_auth"); } catch (_) {}
+                yaAbrio = false;
+
+                if (centralView) {
+                    centralView.style.setProperty("display", "none", "important");
+                }
+                if (loginView) {
+                    loginView.style.setProperty("display", "flex", "important");
+                }
+                if (pEl) {
+                    pEl.value = "";
+                }
+            };
 
             window.cambiarModulo = function (url, btnEl) {
+                const iframe = document.getElementById("content-iframe");
                 if (iframe && url) {
                     iframe.src = url;
                 }
@@ -210,11 +235,22 @@
                 }
             };
 
-            if (sessionStorage.getItem("bitacora_auth") === "1") {
-                mostrarDashboard();
-            }
+            window.addEventListener("error", function (ev) {
+                if (!yaAbrio) {
+                    const errEl = document.getElementById("login-error");
+                    if (errEl && ev && ev.message) {
+                        errEl.textContent = "Error en script: " + ev.message;
+                        errEl.classList.remove("hidden");
+                    }
+                }
+            });
+
+            try {
+                if (sessionStorage.getItem("bitacora_auth") === "1") {
+                    abrirVistaCentral();
+                }
+            } catch (_) {}
         })();
     </script>
-    <script type="module" src="app.js"></script>
 </body>
 </html>
