@@ -123,6 +123,11 @@
                         <span>Combustible</span>
                     </button>
 
+                    <button onclick="window.cambiarModulo('peajes.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-orange-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                        <i class="fa-solid fa-road text-orange-400"></i>
+                        <span>Peajes</span>
+                    </button>
+
                     <button onclick="window.cambiarModulo('playa.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-cyan-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-umbrella-beach text-cyan-400"></i>
                         <span>Playa</span>
@@ -134,21 +139,3 @@
                     </button>
 
                     <button onclick="window.cambiarModulo('alimentos.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-amber-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
-                        <i class="fa-solid fa-utensils text-amber-400"></i>
-                        <span>Costos Alimentos</span>
-                    </button>
-
-                </div>
-            </nav>
-
-            <main class="flex-1 relative bg-slate-950/70 overflow-hidden">
-                <iframe id="content-iframe" name="content-iframe" src="menu.html" class="w-full h-full border-0"></iframe>
-            </main>
-
-        </div>
-
-    </div>
-
-    <script type="module" src="app.js"></script>
-</body>
-</html>
