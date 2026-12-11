@@ -97,7 +97,7 @@
 
                 <div class="flex items-center space-x-4">
                     <img src="logotipo_bitacora.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-cover border border-brasil-yellow/40 shadow-md" onerror="this.src='https://images.unsplash.com/photo-1483445057712-659a76d73f18?w=150&auto=format&fit=crop&q=80'">
-                    <button id="btn-salir" class="immersive-btn px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 font-semibold text-xs uppercase transition flex items-center space-x-1.5">
+                    <button id="btn-salir" type="button" class="immersive-btn px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 font-semibold text-xs uppercase transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-power-off"></i>
                         <span class="hidden sm:inline">Salir</span>
                     </button>
@@ -108,34 +108,113 @@
             <nav class="glass-panel border-b border-white/10 px-4 py-2.5 z-20 shadow-lg shrink-0">
                 <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 md:gap-3">
                     
-                    <button onclick="window.cambiarModulo('menu.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-brasil-blue/80 border border-blue-400/50 text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2 shadow-lg">
+                    <button type="button" onclick="window.cambiarModulo('menu.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-brasil-blue/80 border border-blue-400/50 text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2 shadow-lg">
                         <i class="fa-solid fa-house text-brasil-yellow"></i>
                         <span>Menú</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('calculo_final.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-brasil-green/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('calculo_final.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-brasil-green/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-calculator text-brasil-green"></i>
                         <span>Cálculo Final</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('combustible.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-brasil-yellow/30 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('combustible.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-brasil-yellow/30 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-gas-pump text-amber-400"></i>
                         <span>Combustible</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('peajes.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-orange-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('peajes.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-orange-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-road text-orange-400"></i>
                         <span>Peajes</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('playa.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-cyan-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('playa.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-cyan-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-umbrella-beach text-cyan-400"></i>
                         <span>Playa</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('hoteles.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-purple-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('hoteles.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-purple-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
                         <i class="fa-solid fa-hotel text-purple-400"></i>
                         <span>Hoteles</span>
                     </button>
 
-                    <button onclick="window.cambiarModulo('alimentos.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-amber-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                    <button type="button" onclick="window.cambiarModulo('alimentos.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-amber-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                        <i class="fa-solid fa-utensils text-amber-400"></i>
+                        <span>Costos Alimentos</span>
+                    </button>
+
+                </div>
+            </nav>
+
+            <main class="flex-1 relative bg-slate-950/70 overflow-hidden">
+                <iframe id="content-iframe" name="content-iframe" src="menu.html" class="w-full h-full border-0"></iframe>
+            </main>
+
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            const loginView = document.getElementById("login-view");
+            const centralView = document.getElementById("central-view");
+            const loginForm = document.getElementById("login-form");
+            const loginError = document.getElementById("login-error");
+            const usernameInput = document.getElementById("username");
+            const passwordInput = document.getElementById("password");
+            const btnSalir = document.getElementById("btn-salir");
+            const iframe = document.getElementById("content-iframe");
+
+            function mostrarDashboard() {
+                loginView.style.display = "none";
+                centralView.style.display = "flex";
+                loginError.classList.add("hidden");
+            }
+
+            function mostrarLogin() {
+                centralView.style.display = "none";
+                loginView.style.display = "flex";
+                passwordInput.value = "";
+            }
+
+            loginForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                const user = usernameInput.value.trim();
+                const pass = passwordInput.value.trim();
+
+                if (!user || !pass) {
+                    loginError.classList.remove("hidden");
+                    return;
+                }
+
+                sessionStorage.setItem("bitacora_auth", "1");
+                mostrarDashboard();
+            });
+
+            btnSalir.addEventListener("click", function () {
+                sessionStorage.removeItem("bitacora_auth");
+                mostrarLogin();
+            });
+
+            window.cambiarModulo = function (url, btnEl) {
+                if (iframe && url) {
+                    iframe.src = url;
+                }
+                document.querySelectorAll(".nav-btn").forEach((btn) => {
+                    btn.classList.remove("bg-brasil-blue/80", "border-blue-400/50", "text-white", "shadow-lg");
+                    btn.classList.add("bg-slate-800/70", "border-white/10", "text-slate-200");
+                });
+                if (btnEl) {
+                    btnEl.classList.remove("bg-slate-800/70", "border-white/10", "text-slate-200");
+                    btnEl.classList.add("bg-brasil-blue/80", "border-blue-400/50", "text-white", "shadow-lg");
+                }
+            };
+
+            if (sessionStorage.getItem("bitacora_auth") === "1") {
+                mostrarDashboard();
+            }
+        })();
+    </script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
