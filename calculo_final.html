@@ -29,7 +29,7 @@
         <div class="glass-panel p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <h3 class="text-xl font-bold text-amber-400 mb-1"><i class="fa-solid fa-calculator mr-2"></i> Cálculo Final y Consolidado</h3>
-                <p class="text-slate-300 text-xs">Carga automática de totales en Pesos ($) y Reales (R$). Argentina en Pesos y Brasil en Reales.</p>
+                <p class="text-slate-300 text-xs">Carga automática de Hoteles, Combustible, Peajes, Alimentos y Playa en Pesos ($) y Reales (R$).</p>
             </div>
             <div class="p-3 rounded-2xl bg-slate-900 border border-amber-400/30">
                 <label class="block text-[10px] font-bold uppercase text-amber-300 mb-1">Cotización: 1 R$ en Pesos ($)</label>
@@ -109,6 +109,18 @@
             </div>
 
             <div class="glass-panel p-5 rounded-3xl space-y-3">
+                <h4 class="text-sm font-bold text-rose-400"><i class="fa-solid fa-road mr-1"></i> Peajes</h4>
+                <div class="overflow-x-auto max-h-48 overflow-y-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-900 text-brasil-yellow uppercase sticky top-0">
+                            <tr><th class="p-2">Punto / Plaza</th><th class="p-2">País</th><th class="p-2 text-center">Pasadas</th><th class="p-2 text-right">Monto</th></tr>
+                        </thead>
+                        <tbody id="tabla-peajes" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-panel p-5 rounded-3xl space-y-3 lg:col-span-2">
                 <h4 class="text-sm font-bold text-cyan-400"><i class="fa-solid fa-umbrella-beach mr-1"></i> Playa (Reales)</h4>
                 <div class="overflow-x-auto max-h-48 overflow-y-auto">
                     <table class="w-full text-left text-xs text-slate-300">
@@ -135,7 +147,7 @@
           appId: "1:558877802256:web:580e6a100a17b0ba062f95"
         }));
 
-        let cache = { hoteles: [], alimentos: [], combustible: [], playa: [] };
+        let cache = { hoteles: [], alimentos: [], combustible: [], peajes: [], playa: [] };
 
         const cotizacionInput = document.getElementById("cotizacion_real");
         const btnCalcularPesos = document.getElementById("btn-calcular-pesos");
@@ -200,7 +212,6 @@
             return ["BRL", "R$", "REAL", "REALES"].includes(mon);
         }
 
-        // Devuelve { ars, brl } aplicando la regla de país y soportando montos en pesos y/o reales
         function desglosarHotel(h) {
             const enBrasil = esHotelBrasil(h);
             const pesosDirecto = limpiarNumero(h.costoPesos ?? h.costo_ars ?? h.pesos);
@@ -217,7 +228,6 @@
                     ars = costoLegacy;
                 }
             } else if (costoLegacy > 0) {
-                // Si tiene campo `costo` además de alguno de los específicos, respeta el país/moneda
                 if (enBrasil && brl === 0) brl = costoLegacy;
                 if (!enBrasil && ars === 0) ars = costoLegacy;
             }
@@ -225,7 +235,18 @@
             return { ars, brl, enBrasil };
         }
 
+        function desglosarPeaje(p) {
+            const mon = (p.moneda || "").toString().trim().toUpperCase();
+            const pais = (p.pais || p.territorio || "").toString().trim().toUpperCase();
+            const esBRL = mon === "BRL" || pais === "BRA" || pais === "BRASIL";
+            const pasadas = Math.max(1, parseInt(p.pasadas, 10) || 1);
+            const unit = limpiarNumero(p.costoUnitario);
+            const monto = limpiarNumero(p.costoTotal ?? p.costoFinal ?? p.costo ?? p.total ?? p.monto) || Number((pasadas * unit).toFixed(2));
+            return { esBRL, monto, pasadas };
+        }
+
         function renderizarTablas() {
+            // Hoteles
             const tbHot = document.getElementById("tabla-hoteles");
             tbHot.innerHTML = "";
             if (cache.hoteles.length) {
@@ -243,6 +264,7 @@
                 tbHot.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
             }
 
+            // Alimentos
             const tbAli = document.getElementById("tabla-alimentos");
             tbAli.innerHTML = "";
             if (cache.alimentos.length) {
@@ -254,6 +276,7 @@
                 tbAli.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
             }
 
+            // Combustible
             const tbComb = document.getElementById("tabla-combustible");
             tbComb.innerHTML = "";
             if (cache.combustible.length) {
@@ -266,6 +289,19 @@
                 tbComb.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
             }
 
+            // Peajes
+            const tbPeajes = document.getElementById("tabla-peajes");
+            tbPeajes.innerHTML = "";
+            if (cache.peajes.length) {
+                cache.peajes.forEach((p) => {
+                    const { esBRL, monto, pasadas } = desglosarPeaje(p);
+                    tbPeajes.innerHTML += `<tr class="border-b border-white/5"><td class="p-2">${p.puntoCobro || "Peaje"} <span class="text-[10px] text-slate-400 block">${p.rutaUbicacion || ""}</span></td><td class="p-2 font-bold">${esBRL ? "BRA" : "ARG"}</td><td class="p-2 text-center">${pasadas}</td><td class="p-2 text-right font-bold ${esBRL ? "text-amber-400" : "text-blue-400"}">${esBRL ? formatoBRL(monto) : formatoARS(monto)}</td></tr>`;
+                });
+            } else {
+                tbPeajes.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-slate-500">Sin registros.</td></tr>`;
+            }
+
+            // Playa
             const tbPlaya = document.getElementById("tabla-playa");
             tbPlaya.innerHTML = "";
             if (cache.playa.length) {
@@ -294,6 +330,13 @@
                 }
             });
 
+            cache.peajes.forEach((p) => {
+                const { esBRL, monto } = desglosarPeaje(p);
+                if (!esBRL) {
+                    totalARS += monto;
+                }
+            });
+
             return totalARS;
         }
 
@@ -313,6 +356,13 @@
                 const territorio = (i.territorio || "").toString().trim().toUpperCase();
                 if (territorio === "BRA") {
                     totalBRL += limpiarNumero(i.costoFinal ?? i.costo ?? i.costo_total ?? i.total ?? i.monto);
+                }
+            });
+
+            cache.peajes.forEach((p) => {
+                const { esBRL, monto } = desglosarPeaje(p);
+                if (esBRL) {
+                    totalBRL += monto;
                 }
             });
 
@@ -356,6 +406,13 @@
         onSnapshot(collection(db, "combustible_recorridos"), (s) => {
             cache.combustible = [];
             s.forEach((d) => cache.combustible.push(d.data()));
+            renderizarTablas();
+            recalcularTodoAutomaticamente();
+        });
+
+        onSnapshot(collection(db, "peajes_recorridos"), (s) => {
+            cache.peajes = [];
+            s.forEach((d) => cache.peajes.push(d.data()));
             renderizarTablas();
             recalcularTodoAutomaticamente();
         });
