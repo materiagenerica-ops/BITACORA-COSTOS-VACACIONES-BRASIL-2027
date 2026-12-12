@@ -143,6 +143,11 @@
                         <span>Costos Alimentos</span>
                     </button>
 
+                    <button type="button" onclick="window.cambiarModulo('viajes_especiales.html', this)" class="nav-btn immersive-btn px-4 py-2 rounded-xl bg-slate-800/70 hover:bg-emerald-600/40 border border-white/10 text-slate-200 hover:text-white font-semibold text-xs md:text-sm tracking-wide uppercase flex items-center space-x-2">
+                        <i class="fa-solid fa-route text-emerald-400"></i>
+                        <span>Viajes Especiales</span>
+                    </button>
+
                 </div>
             </nav>
 
@@ -235,22 +240,4 @@
                 }
             };
 
-            window.addEventListener("error", function (ev) {
-                if (!yaAbrio) {
-                    const errEl = document.getElementById("login-error");
-                    if (errEl && ev && ev.message) {
-                        errEl.textContent = "Error en script: " + ev.message;
-                        errEl.classList.remove("hidden");
-                    }
-                }
-            });
-
-            try {
-                if (sessionStorage.getItem("bitacora_auth") === "1") {
-                    abrirVistaCentral();
-                }
-            } catch (_) {}
-        })();
-    </script>
-</body>
-</html>
+            window.addEventListener("
